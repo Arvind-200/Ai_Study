@@ -1,0 +1,372 @@
+<!-- Admin Layout -->
+<div class="admin-layout">
+  <!-- Sidebar - demonstrates Property Binding, Event Binding -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-logo">StudyAI Admin</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" [class.active]="currentSection === 'dashboard'"
+         (click)="navigateTo('dashboard')">
+        <span class="material-icons">dashboard</span> Dashboard
+      </a>
+      <a class="nav-item" [class.active]="currentSection === 'users'"
+         (click)="navigateTo('users')">
+        <span class="material-icons">people</span> Users
+        <!-- demonstrates *ngIf with badge -->
+        <span class="badge badge-active" *ngIf="users.length > 0">{{ users.length }}</span>
+      </a>
+      <a class="nav-item" [class.active]="currentSection === 'notes'"
+         (click)="navigateTo('notes')">
+        <span class="material-icons">description</span> Notes
+      </a>
+      <a class="nav-item" [class.active]="currentSection === 'feedback'"
+         (click)="navigateTo('feedback')">
+        <span class="material-icons">feedback</span> Feedback
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content Area - demonstrates *ngSwitch -->
+  <main class="main-content" [ngSwitch]="currentSection">
+    <!-- ============================================ -->
+    <!-- DASHBOARD SECTION -->
+    <!-- ============================================ -->
+    <div *ngSwitchCase="'dashboard'" class="animate-fade-in">
+      <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <div>
+          <span style="font-size:13px;color:var(--text-muted)">
+            Last updated: {{ today | date:'medium' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Stat Cards - demonstrates *ngFor and ngClass -->
+      <div class="stat-grid">
+        <div class="glass-card stat-card" *ngFor="let stat of stats; trackBy: trackById">
+          <div class="stat-icon" [ngClass]="stat.color">
+            <span class="material-icons">{{ stat.icon }}</span>
+          </div>
+          <div class="stat-info">
+            <h3>{{ stat.value }}</h3>
+            <p>{{ stat.label }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts placeholder - demonstrates ngStyle -->
+      <div class="content-grid">
+        <div class="glass-card" style="min-height: 300px;">
+          <h3 class="section-title">Activity Overview</h3>
+          <div style="display:flex;align-items:flex-end;gap:12px;height:200px;padding:20px 0;">
+            <div *ngFor="let stat of stats" style="flex:1;display:flex;flex-direction:column;align-items:center;">
+              <div [ngStyle]="{ height: (stat.value / (totalStats || 1)) * 180 + 'px', width: '100%', background: 'var(--gradient-primary)', borderRadius: '8px 8px 0 0', minHeight: '10px', opacity: 0.7 + (stat.value / (totalStats || 1)) }"></div>
+              <span style="font-size:11px;color:var(--text-muted);margin-top:8px;writing-mode:vertical-lr;text-orientation:mixed;">{{ stat.label }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <h3 class="section-title">Quick Summary</h3>
+          <div *ngFor="let stat of stats" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);font-size:14px;">
+            <span style="color:var(--text-secondary)">{{ stat.label }}</span>
+            <span style="font-weight:600">{{ stat.value }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- USERS SECTION -->
+    <!-- ============================================ -->
+    <div *ngSwitchCase="'users'" class="animate-fade-in">
+      <div class="page-header">
+        <h1 class="page-title">Manage Users</h1>
+        <!-- Two-way binding with ngModel -->
+        <div class="form-group" style="margin:0;width:300px;">
+          <input class="form-input" type="text" placeholder="Search users..."
+                 [(ngModel)]="userSearchTerm" (input)="filterUsers()" />
+        </div>
+      </div>
+
+      <!-- Loading skeleton with *ngIf -->
+      <div *ngIf="loading.users" class="glass-card" style="text-align:center;padding:40px;">
+        <span class="material-icons" style="font-size:40px;color:var(--text-muted);animation:pulse 1.5s infinite;">hourglass_top</span>
+        <p style="color:var(--text-muted);margin-top:8px;">Loading users...</p>
+      </div>
+
+      <!-- Users Table - demonstrates *ngFor, Interpolation, Property Binding -->
+      <div *ngIf="!loading.users" class="glass-card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of filteredUsers; trackBy: trackById">
+                <td>
+                  <strong>{{ user.name | truncate:25 }}</strong>
+                </td>
+                <td>{{ user.email }}</td>
+                <td>
+                  <span class="badge" [ngClass]="user.role === 'admin' ? 'badge-active' : 'badge-pending'">
+                    {{ user.role }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="user.isActive ? 'badge-active' : 'badge-inactive'">
+                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>{{ user.createdAt | relativeTime }}</td>
+                <td>
+                  <button class="btn btn-ghost" matTooltip="View Details" (click)="viewUser(user)">
+                    <span class="material-icons">visibility</span>
+                  </button>
+                  <button class="btn btn-ghost" (click)="toggleUserStatus(user)">
+                    <span class="material-icons">{{ user.isActive ? 'block' : 'check_circle' }}</span>
+                  </button>
+                  <button class="btn btn-ghost" style="color:var(--danger)" (click)="deleteUser(user._id)">
+                    <span class="material-icons">delete</span>
+                  </button>
+                </td>
+              </tr>
+              <!-- Empty state with *ngIf -->
+              <tr *ngIf="filteredUsers.length === 0">
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">
+                  No users found
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- User Detail Dialog with *ngIf -->
+      <div class="modal-overlay" *ngIf="showUserDetail" (click)="showUserDetail = false">
+        <div class="glass-card" style="max-width:500px;width:90%;" (click)="$event.stopPropagation()">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h2 style="font-size:20px;font-weight:600;">User Details</h2>
+            <button class="btn btn-ghost" (click)="showUserDetail = false">
+              <span class="material-icons">close</span>
+            </button>
+          </div>
+          <div *ngIf="selectedUser">
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Name</label>
+              <p style="font-size:16px;font-weight:500;">{{ selectedUser.name }}</p>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Email</label>
+              <p style="font-size:14px;">{{ selectedUser.email }}</p>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Role</label>
+              <p>
+                <span class="badge" [ngClass]="selectedUser.role === 'admin' ? 'badge-active' : 'badge-pending'">
+                  {{ selectedUser.role }}
+                </span>
+              </p>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Status</label>
+              <p>
+                <span class="badge" [ngClass]="selectedUser.isActive ? 'badge-active' : 'badge-inactive'">
+                  {{ selectedUser.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </p>
+            </div>
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Joined</label>
+              <p style="font-size:14px;color:var(--text-muted)">{{ selectedUser.createdAt | date:'longDate' }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- NOTES SECTION -->
+    <!-- ============================================ -->
+    <div *ngSwitchCase="'notes'" class="animate-fade-in">
+      <div class="page-header">
+        <h1 class="page-title">Manage Notes ({{ totalNotes }})</h1>
+      </div>
+
+      <div class="glass-card" *ngIf="!loading.notes; else loadingTemplate">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>User</th>
+                <th>Type</th>
+                <th>AI Summary</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let note of notes; trackBy: trackById">
+                <td><strong>{{ note.title | truncate:40 }}</strong></td>
+                <td>{{ note.userId?.name || 'Unknown' }}</td>
+                <td>
+                  <span class="badge" *ngIf="note.fileType; else manualNote">
+                    {{ note.fileType?.toUpperCase() }}
+                  </span>
+                  <ng-template #manualNote>
+                    <span class="badge badge-pending">Manual</span>
+                  </ng-template>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="note.aiSummary ? 'badge-active' : 'badge-inactive'">
+                    {{ note.aiSummary ? 'Yes' : 'No' }}
+                  </span>
+                </td>
+                <td>{{ note.createdAt | relativeTime }}</td>
+              </tr>
+              <tr *ngIf="notes.length === 0">
+                <td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">No notes found</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- FEEDBACK SECTION -->
+    <!-- ============================================ -->
+    <div *ngSwitchCase="'feedback'" class="animate-fade-in">
+      <div class="page-header">
+        <h1 class="page-title">Feedback & Reports</h1>
+      </div>
+
+      <!-- Feedback Stats -->
+      <div class="stat-grid">
+        <div class="glass-card stat-card" *ngFor="let stat of feedbackStats; trackBy: trackById">
+          <div class="stat-icon blue"><span class="material-icons">bar_chart</span></div>
+          <div class="stat-info">
+            <h3>{{ stat.count }}</h3>
+            <p>{{ stat._id | uppercase }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card" *ngIf="!loading.feedback; else loadingTemplate">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Type</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let fb of filteredFeedback; trackBy: trackById">
+                <td>{{ fb.userId?.name || 'Anonymous' }}</td>
+                <td>
+                  <span class="material-icons" style="font-size:16px;vertical-align:middle;margin-right:4px;">
+                    {{ getFeedbackIcon(fb.type) }}
+                  </span>
+                  {{ fb.type }}
+                </td>
+                <td>{{ fb.subject | truncate:30 }}</td>
+                <td>
+                  <span class="badge" [ngClass]="{
+                    'badge-pending': fb.status === 'pending',
+                    'badge-active': fb.status === 'resolved',
+                    'badge-inactive': fb.status === 'reviewed'
+                  }">{{ fb.status }}</span>
+                </td>
+                <td>{{ fb.createdAt | relativeTime }}</td>
+                <td>
+                  <select class="form-input" style="width:auto;padding:4px 8px;font-size:12px;"
+                          (change)="updateFeedbackStatus(fb, $any($event.target).value)">
+                    <option value="pending" [selected]="fb.status === 'pending'">Pending</option>
+                    <option value="reviewed" [selected]="fb.status === 'reviewed'">Reviewed</option>
+                    <option value="resolved" [selected]="fb.status === 'resolved'">Resolved</option>
+                  </select>
+                </td>
+              </tr>
+              <tr *ngIf="filteredFeedback.length === 0">
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">No feedback found</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Submit Feedback - demonstrates Reactive Forms and Template Forms -->
+      <div class="glass-card" style="margin-top:20px;">
+        <h3 class="section-title">Submit Test Feedback</h3>
+        <form [formGroup]="feedbackForm" (ngSubmit)="onSubmitFeedback()" style="max-width:500px;">
+          <div class="form-group">
+            <label class="form-label">Subject *</label>
+            <input class="form-input" type="text" formControlName="subject" placeholder="Enter subject" />
+            <!-- Form validation error -->
+            <small *ngIf="submitted && feedbackForm.get('subject')?.errors?.['required']" style="color:var(--danger);font-size:12px;">
+              Subject is required
+            </small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select class="form-input" formControlName="type">
+              <option value="general">General</option>
+              <option value="bug">Bug</option>
+              <option value="feature">Feature</option>
+              <option value="improvement">Improvement</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message *</label>
+            <textarea class="form-input" rows="4" formControlName="message" placeholder="Describe your feedback..."></textarea>
+            <small *ngIf="submitted && feedbackForm.get('message')?.errors?.['minlength']" style="color:var(--danger);font-size:12px;">
+              Message must be at least 10 characters
+            </small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rating</label>
+            <select class="form-input" formControlName="rating">
+              <option [value]="null">No rating</option>
+              <option *ngFor="let r of [1,2,3,4,5]" [value]="r">{{ r }} Star{{ r > 1 ? 's' : '' }}</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="loading.feedback">
+            <span class="material-icons" style="font-size:18px;">send</span> Submit
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Default case -->
+    <div *ngSwitchDefault class="animate-fade-in">
+      <div class="page-header">
+        <h1 class="page-title">Welcome to Admin Panel</h1>
+      </div>
+      <div class="glass-card" style="text-align:center;padding:60px;">
+        <span class="material-icons" style="font-size:64px;color:var(--accent);">admin_panel_settings</span>
+        <h2 style="margin:16px 0;font-size:24px;">AI Study Assistant Admin</h2>
+        <p style="color:var(--text-muted);">Manage users, notes, feedback and more.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Loading Template - used with *ngIf else -->
+<ng-template #loadingTemplate>
+  <div class="glass-card" style="text-align:center;padding:40px;">
+    <span class="material-icons" style="font-size:40px;color:var(--text-muted);">hourglass_top</span>
+    <p style="color:var(--text-muted);margin-top:8px;">Loading...</p>
+  </div>
+</ng-template>
